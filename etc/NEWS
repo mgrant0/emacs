@@ -41,6 +41,13 @@ systems.
 
 ** Emacs now supports Unicode Standard version 18.0.
 
++++
+** Text terminals can display vertical scroll bars.
+When Scroll Bar mode is enabled, Emacs can display vertical scroll bars
+on text terminals as well as graphical terminals.  On text terminals,
+the 'scroll-bar-width' frame parameter is interpreted in character
+columns instead of pixels.
+
 ---
 ** Emacs no longer kills child processes after EPIPE.
 Previously, Emacs would immediately kill a child process and set its
@@ -815,6 +822,13 @@ created.  Use these with caution to avoid unexpected behavior such as
 When this macro returns a buffer to its buffer pool, it now kills all
 buffer locals silently, ignoring any variable watchers, and resets the
 buffer as if it were newly created.
+
++++
+** 'coordinates-in-window-p' can report scroll-bar coordinates.
+The new optional argument REPORT-SCROLL-BARS tells
+'coordinates-in-window-p' to return 'vertical-scroll-bar' or
+'horizontal-scroll-bar' when the coordinates are in a scroll bar.  The
+default behavior is unchanged: scroll-bar coordinates return nil.
 
 +++
 ** The new function 'markers-in' returns the set of markers in a region.
