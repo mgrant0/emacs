@@ -476,7 +476,11 @@ When SCROLL is non-nil, scroll the child buffer before scraping the screen."
                   (add-hook
                    'after-init-hook
                    (lambda ()
-                     (set-frame-size nil ,(1- width) ,height))
+                     ;; Newer Emacs refuses to resize a tty root
+                     ;; frame (Bug#82248); either way the frame must
+                     ;; keep the terminal's width.
+                     (ignore-errors
+                       (set-frame-size nil ,(1- width) ,height)))
                    -95)
                   (add-hook
                    'after-init-hook
