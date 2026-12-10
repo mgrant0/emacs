@@ -226,19 +226,32 @@ Signals an ERT failure if the sentinel is not found within TIMEOUT seconds."
     ;; Prevent term.el from overriding the fixed pty size we set below.
     (remove-function (local 'window-adjust-process-window-size-function)
                      'term-maybe-reset-size)
+    ;; Size the emulator before starting the child.  `term-mode' takes
+    ;; its size, including the scroll region, from the batch frame's
+    ;; window (79x23); setting `term-width' and `term-height' alone
+    ;; leaves the scroll region ending at row 22, so a newline the
+    ;; child writes on that row scrolls the top row off the screen.
+    ;; Sizing first also lets `term-exec' start the child at the right
+    ;; size instead of resizing it during startup.
+    (term-reset-size height width)
     (let* ((emacs-bin (expand-file-name invocation-name invocation-directory))
            (args (or command-args
                      (list "-Q" "-nw"
                            "--eval"
                            (prin1-to-string setup-form))))
+           ;; A usable HOME keeps the child from popping up a
+           ;; `user-emacs-directory' warning window (the test suite
+           ;; runs with HOME=/nonexistent), which would change the
+           ;; screen layout.  An entry in ENVIRONMENT takes precedence.
+           (home (make-temp-file "tty-sb-child-home" t))
            (process-environment
-            (append environment process-environment))
+            (append environment
+                    (list (concat "HOME=" home))
+                    process-environment))
            (proc (get-buffer-process
                   (term-exec (current-buffer) "tty-sb-child"
                              emacs-bin nil args))))
       (term-char-mode)
-      (setq term-width  width
-            term-height height)
       (set-process-query-on-exit-flag proc nil)
       (set-process-window-size proc height width)
       (unwind-protect
@@ -273,7 +286,8 @@ Signals an ERT failure if the sentinel is not found within TIMEOUT seconds."
                   (forward-line 1))
                 (nreverse rows))))
         (when (process-live-p proc)
-          (delete-process proc))))))
+          (delete-process proc))
+        (ignore-errors (delete-directory home t))))))
 
 (defun tty-sb-test--header-layout-case (side &optional scroll)
   "Check TTY scroll-bar/header layout for scroll-bar SIDE.
